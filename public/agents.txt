@@ -1,0 +1,39 @@
+# Lightning Parser - Agent Instructions
+
+This service provides Lightning Network Bolt11 invoice parsing.
+
+## API Endpoints
+
+### GET /q/<invoice>
+Parse a Lightning Network Bolt11 invoice.
+
+**For AI Agents**: Add `?agent=true` to get YAML output instead of JSON.
+
+Examples:
+- JSON: GET /q/lnbc1p5fy72ed...
+- YAML: GET /q/lnbc1p5fy72ed...?agent=true
+
+The YAML format is more readable and easier to parse for AI agents.
+
+## Response Format (YAML)
+```yaml
+amount_milli_satoshis: null
+description: null
+payment_hash: "009d75001c01a9768f784592db8307fcd336e77f96726526a2a2fd51afca579b"
+payee_pub_key: "0204edfdd1e00d22575b25788b30f32dd1ecdf62d1b5082d4da03a5fee64f637c8"
+expiry_time_seconds: 86400
+timestamp: 1754429785
+currency: "Bitcoin"
+min_final_cltv_expiry: 24
+route_hints:
+  - hops:
+      - src_node_id: "0314a77523d1dcbc5db56081edcbc24ab820b35e343a6c6769176de707c178d457"
+        short_channel_id: 599491122999590918
+        fee_base_msat: 0
+        fee_proportional_millionths: 3000
+        cltv_expiry_delta: 72
+fallback_addresses: []
+```
+
+## Error Handling
+Invalid invoices return error responses with details about the parsing failure.

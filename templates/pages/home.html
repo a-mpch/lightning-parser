@@ -1,0 +1,27 @@
+{% extends "layouts/base.html" %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+  <h1 class="hero-title">Lightning Parser</h1>
+  <p class="hero-subtitle">
+    Decode Lightning Network Bolt11 invoices and Bolt12 offers instantly
+  </p>
+  <div class="input-section">
+    <form class="decode-form" onsubmit="event.preventDefault(); window.location.href = '/q/' + document.querySelector('.decode-input').value;">
+      <div class="input-shell" role="search">
+        <input 
+          type="text" 
+          placeholder="Enter Lightning Bolt11, Bolt12 or BIP-353" 
+          class="decode-input"
+          required
+        >
+      </div>
+      <button type="submit" class="decode-button">></button>
+    </form>
+  </div>
+</div>
+
+
+{% endblock %}

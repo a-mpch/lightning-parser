@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Lightning Parser Service
+# 
+# AI Agents: Use ?agent=true parameter for YAML responses
+# Example: /q/lnbc1p5fy72ed...?agent=true
+#
+# This service parses Lightning Network Bolt11 invoices
+# Documentation: /agents.txt

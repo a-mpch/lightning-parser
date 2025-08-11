@@ -1,0 +1,46 @@
+{% extends "layouts/base.html" %}
+
+{% block header %}
+<header class="query-header">
+  <div class="container">
+    <div class="header-content">
+      <a href="/" class="back-arrow" title="Back to home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </a>
+      <h1 class="query-title">Lightning Parser</h1>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+  <section>
+    <h3>Parse Error</h3>
+    <table class="invoice-table">
+      <tr>
+        <th>Error Type</th>
+        <th>Details</th>
+      </tr>
+      <tr>
+        <td>Parse Failed</td>
+        <td>{{ error_message }}</td>
+      </tr>
+      <tr>
+        <td>Input</td>
+        <td>
+          <code style="word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">{{ original_input }}</code>
+        </td>
+      </tr>
+      <tr>
+        <td>Hint</td>
+        <td>
+          Valid Lightning invoices start with <code>ln</code> (Bolt11) or <code>lno</code> (Bolt12 offers).
+          <br>
+          Try entering a valid Lightning Network invoice or offer.
+        </td>
+      </tr>
+    </table>
+  </section>
+{% endblock %}

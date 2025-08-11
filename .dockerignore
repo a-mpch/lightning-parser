@@ -1,0 +1,30 @@
+# Rust build artifacts
+target/
+.cargo/
+
+# Git
+.git/
+.gitignore
+
+# Development files
+.tool-versions
+*.md
+failure.png
+ghostty
+thunder.txt
+server.log
+server.pid
+
+# Tests
+tests/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

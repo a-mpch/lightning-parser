@@ -1,0 +1,334 @@
+{% extends "layouts/base.html" %}
+
+{% block header %}
+<header class="query-header">
+  <div class="container">
+    <div class="header-content">
+      <a href="/" class="back-arrow" title="Back to home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </a>
+      <h1 class="query-title">Lightning Parser</h1>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+  <section>
+    {% match parsed_data %}
+      {% when ParsedData::Invoice with (invoice) %}
+        <h3>Lightning Invoice (Bolt11)</h3>
+        <table class="invoice-table">
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+          <tr>
+            <td>Amount</td>
+            <td>
+              {% match invoice.amount_bitcoins %}
+                {% when Some with (sats) %}
+                  ₿{{ sats }}
+                  {% match invoice.amount_milli_satoshis %}
+                    {% when Some with (msats) %}
+                      <span class="sub-value">({{ msats }} msat)</span>
+                    {% when None %}
+                  {% endmatch %}
+                {% when None %}No amount specified
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Description</td>
+            <td>
+              {% match invoice.description %}
+                {% when Some with (desc) %}{{ desc }}{% when None %}No description
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Payment Hash</td>
+            <td>{{ invoice.payment_hash }}</td>
+          </tr>
+          <tr>
+            <td>Payee Public Key</td>
+            <td>
+              {% match invoice.payee_pub_key %}
+                {% when Some with (key) %}{{ key }}{% when None %}Not specified
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Expiry Time</td>
+            <td>
+              <span class="timestamp" data-timestamp="{{ invoice.timestamp }}" data-expiry="{{ invoice.expiry_time_seconds }}">
+                {{ invoice.expiry_time_seconds }} seconds
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td>Timestamp</td>
+            <td>
+              <span class="timestamp" data-timestamp="{{ invoice.timestamp }}">
+                {{ invoice.timestamp }}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td>Currency</td>
+            <td>{{ invoice.currency }}</td>
+          </tr>
+          <tr>
+            <td>Min Final CLTV Expiry</td>
+            <td>{{ invoice.min_final_cltv_expiry }}</td>
+          </tr>
+          <tr>
+            <td>Route Hints</td>
+            <td>
+              {% if invoice.route_hints.is_empty() %}
+                No route hints
+              {% else %}
+                {{ invoice.route_hints.len() }} route hint(s)
+                {% for route_hint in invoice.route_hints %}
+                  <div class="route-hint">
+                    <strong>Route {{ loop.index }}:</strong>
+                    {% for hop in route_hint.hops %}
+                    <div class="hop">
+                    Node: <a href="https://amboss.space/node/{{ hop.src_node_id }}" target="_blank" rel="noopener noreferrer">{{ hop.src_node_id }}</a><br>
+                    Channel: {{ hop.short_channel_id }}<br>
+                    Base Fee: {{ hop.fee_base_msat }} msat<br>
+                    Fee Rate: {{ hop.fee_proportional_millionths }} ppm<br>
+                    CLTV Delta: {{ hop.cltv_expiry_delta }}
+                    </div>
+                    {% endfor %}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Fallback Addresses</td>
+            <td>
+              {% if invoice.fallback_addresses.is_empty() %}
+                No fallback addresses
+              {% else %}
+                {% for address in invoice.fallback_addresses %}
+                  {{ address }}{% if !loop.last %}, {% endif %}
+                {% endfor %}
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+        
+        <!-- Original Input Section -->
+        <div class="original-input-section">
+          <h4>Original Invoice</h4>
+          <div class="input-display">
+            <div class="input-text" id="original-input-invoice">{{ original_input }}</div>
+            <button class="copy-button" onclick="copyToClipboard('original-input-invoice')" title="Copy to clipboard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+      {% when ParsedData::Offer with (offer) %}
+        <h3>Lightning Offer (Bolt12)</h3>
+        <table class="offer-table">
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+          <tr>
+            <td>Amount</td>
+            <td>
+              {% match offer.amount_bitcoins %}
+                {% when Some with (sats) %}
+                  ₿{{ sats }}
+                  {% match offer.amount %}
+                    {% when Some with (msats) %}
+                      <span class="sub-value">({{ msats }} msat)</span>
+                    {% when None %}
+                  {% endmatch %}
+                {% when None %}No amount specified
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Description</td>
+            <td>
+              {% match offer.description %}
+                {% when Some with (desc) %}{{ desc }}{% when None %}No description
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Issuer</td>
+            <td>
+              {% match offer.issuer %}
+                {% when Some with (issuer) %}{{ issuer }}{% when None %}Not specified
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Issuer ID</td>
+            <td>
+              {% match offer.issuer_id %}
+                {% when Some with (id) %}{{ id }}{% when None %}Not specified
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Chains</td>
+            <td>
+              {% if offer.chains.is_empty() %}
+                No chains specified
+              {% else %}
+                {% for chain in offer.chains %}
+                  {% if chain == "6fe28c0ab6f1b372c1a6a246ae63f74f931e8365e15a089c68d6190000000000" %}
+                    Bitcoin
+                  {% else %}
+                    {{ chain }}
+                  {% endif %}{% if !loop.last %}, {% endif %}
+                {% endfor %}
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Currency</td>
+            <td>
+              {% match offer.currency %}
+                {% when Some with (currency) %}{{ currency }}{% when None %}Bitcoin (default)
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Absolute Expiry</td>
+            <td>
+              {% match offer.absolute_expiry %}
+                {% when Some with (expiry) %}{{ expiry }}{% when None %}No expiry
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Quantity Max</td>
+            <td>
+              {% match offer.quantity_max %}
+                {% when Some with (max) %}{{ max }}{% when None %}Unlimited
+              {% endmatch %}
+            </td>
+          </tr>
+          <tr>
+            <td>Paths</td>
+            <td>
+              {% if offer.paths.is_empty() %}
+                No paths
+              {% else %}
+                <div class="path-details">
+                  <strong>{{ offer.paths.len() }} path(s):</strong>
+                  {% for path in offer.paths %}
+                    <div class="path-item">
+                      <h4>Path {{ loop.index }}</h4>
+                      <table class="path-table">
+                        <thead>
+                          <tr>
+                            <th>Property</th>
+                            <th>Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Introduction Node ID</td>
+                            <td>
+                              {% match path.introduction_node_id %}
+                                {% when Some with (id) %}<a href="https://amboss.space/node/{{ id }}" target="_blank" rel="noopener noreferrer">{{ id }}</a>{% when None %}Not specified
+                              {% endmatch %}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>Introduction Directions</td>
+                            <td>
+                              {% match path.introduction_node_directions %}
+                                {% when Some with (directions) %}
+                                  {% for direction in directions %}
+                                    {{ direction }}{% if !loop.last %}, {% endif %}
+                                  {% endfor %}
+                                {% when None %}Not specified
+                              {% endmatch %}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>Blinding Point</td>
+                            <td>{{ path.blinding_point }}</td>
+                          </tr>
+                          <tr>
+                            <td>Blinded Hops</td>
+                            <td>
+                              {% if path.blinded_hops.is_empty() %}
+                                No blinded hops
+                              {% else %}
+                                <table class="path-table" style="table-layout: fixed;">
+                                  <colgroup>
+                                    <col style="width: 10%;">
+                                    <col style="width: 45%;">
+                                    <col style="width: 45%;">
+                                  </colgroup>
+                                  <thead>
+                                    <tr>
+                                      <th>Hop</th>
+                                      <th>Blinded Node ID</th>
+                                      <th>Encrypted Payload</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {% for hop in path.blinded_hops %}
+                                      <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td>{{ hop.blinded_node_id }}</td>
+                                        <td>{{ hop.encrypted_payload }}</td>
+                                      </tr>
+                                    {% endfor %}
+                                  </tbody>
+                                </table>
+                              {% endif %}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Features</td>
+            <td>
+              {% if offer.features.is_empty() %}
+                No features
+              {% else %}
+                {{ offer.features.len() }} feature bytes
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+        
+        <!-- Original Input Section -->
+        <div class="original-input-section">
+          <h4>Original Offer</h4>
+          <div class="input-display">
+            <div class="input-text" id="original-input-offer">{{ original_input }}</div>
+            <button class="copy-button" onclick="copyToClipboard('original-input-offer')" title="Copy to clipboard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+      {% endmatch %}
+  </section>
+{% endblock %}
